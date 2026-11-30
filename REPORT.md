@@ -218,6 +218,6 @@ params[key] -= lr * grads[key]     W1, b1, W2, b2 (101,770개)
 
 ## 7. 회고
 
-- 이제 코드와 shape으로 설명할 수 있는 개념: [TODO]
-- 아직 설명하기 어려운 개념: [TODO]
-- 다시 구현한다면 먼저 확인할 것: [TODO]
+- 이제 코드와 shape으로 설명할 수 있는 개념: (128, 784) 입력이 Affine·ReLU·Affine을 거쳐 (128, 10) logits와 loss 하나가 되고, backward가 forward 때 저장한 값(`self.x`, `mask`, `y_prob`)으로 파라미터와 같은 shape의 gradient를 만든다는 흐름을 설명할 수 있다. 특히 `x @ W`와 `x * W`의 차이, `(p − onehot) / B`의 의미, SGD를 제자리(`-=`)에서 갱신해야 하는 이유를 이해했다.
+- 아직 설명하기 어려운 개념: softmax와 cross entropy를 따로 미분할 때의 Jacobian 유도와 He 초기화의 분산 계산은 아직 손으로 끝까지 따라가지 못했다. 모델이 5를 6처럼 특정 숫자를 왜 헷갈리는지도 실제로 분석해 보지는 않았다.
+- 다시 구현한다면 먼저 확인할 것: 식을 의심하기 전에 이름과 괄호(`self.w`, `self.dw`, `dout.copy`)와 각 줄의 shape부터 확인하고, backward를 쓴 직후 gradient check를 돌리겠다. 정확도가 아니라 테스트로 구현을 판단한다.
