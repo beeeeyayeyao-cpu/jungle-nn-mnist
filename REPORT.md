@@ -169,19 +169,7 @@ params[key] -= lr * grads[key]     W1, b1, W2, b2 (101,770개)
 
 ## 5. 오류와 해결 과정
 
-### 5.1 구현 중 실제로 겪은 오류
-
-| 증상 | 처음 세운 가설 | 확인한 최소 입력 | 실제 원인 | 수정 후 검증 |
-| --- | --- | --- | --- | --- |
-| Affine forward에서 broadcasting `ValueError` (shape (B, 784)와 (784, 128)) | 곱셈 방식 문제 | `test_affine.py -k Forward` | `x * self.W`는 원소별 곱이라 shape이 맞아야 함. 필요한 것은 행렬곱 `x @ self.W` | Forward 통과 |
-| Affine forward 테스트 4개 실패, `AttributeError: 'Affine' object has no attribute 'w'` | 식이 틀림 | `test_affine.py -k Forward` | `self.W`를 `self.w`로 씀. Python은 대소문자를 구분한다 | 4/4 통과 |
-| Affine backward의 dW 검사 실패. 에러 없이 dW가 전부 0 | dW 식이 틀림 | `test_affine.py -k Backward`, `[0,0]: 0.0 (ACTUAL), 7.0 (DESIRED)` | `self.dw`(소문자)에 대입함. Python은 새 필드를 조용히 만들고, 진짜 `self.dW`는 초기값 0으로 남음 | 8/8 통과 |
-| ReLU forward `ValueError: The truth value of an array ... is ambiguous` | mask 대입 방식 문제 | `test_relu.py -k Forward` | `if (x <= 0): self.mask = x`처럼 배열을 `if`에 넣음. 배열 비교 결과는 bool 배열이라 참/거짓 하나로 정할 수 없다. mask에는 값이 아니라 위치(`x <= 0`)를 저장해야 함 | `self.mask = (x <= 0)`, `out = x.copy(); out[self.mask] = 0`으로 수정, Forward 통과 |
-| ReLU backward `TypeError: 'builtin_function_or_method' object does not support item assignment` | mask 인덱싱 문제 | `test_relu.py` | `dout.copy`에 괄호가 빠져 복사본이 아니라 copy 함수 자체가 대입됨 | 5/5 통과 |
-
-**공통점** 다섯 건 중 세 건은 식이 아니라 이름(`self.w`, `self.dw`)과 괄호(`dout.copy`) 문제였고, 그중 `self.dw`는 에러 없이 값만 틀렸다. 식을 의심하기 전에 이름과 괄호부터 확인하는 습관이 필요했다.
-
-### 5.2 의도적으로 재현한 오류 (2.5절 고장 실험실)
+### 5.1 의도적으로 재현한 오류 (2.5절 고장 실험실)
 
 에러 없이 학습만 망가지는 실수가 테스트에 잡히는지 확인하려고, 완성된 코드에서 한 줄씩 일부러 틀린 뒤 전체 테스트를 돌리고 되돌렸다.
 
@@ -190,7 +178,7 @@ params[key] -= lr * grads[key]     W1, b1, W2, b2 (101,770개)
 | `SoftmaxWithLoss.backward`에서 `/ batch_size` 삭제 | 실행 에러 없음. 2.5절에서 loss가 2.5~6 사이에서 튐 | gradient가 B배 → 실효 lr이 B배 | 4개 실패: `test_backward_value`, `test_backward_divides_by_batch_size`, gradient check 2개 |
 | `SGD.update`를 `params[key] = params[key] − lr * grads[key]`로 변경 | 실행 에러 없음. loss가 처음 값에서 평평 | dict만 새 배열을 가리키고 레이어는 옛 W를 씀 | 2개 실패: `test_update_is_in_place`, `test_loss_decreases_with_sgd` |
 
-### 5.3 버그로 의심했지만 아니었던 것
+### 5.2 버그로 의심했지만 아니었던 것
 
 | 의심한 것 | 확인한 방법 | 결론 |
 | --- | --- | --- |
