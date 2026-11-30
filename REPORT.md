@@ -124,17 +124,21 @@ params[key] -= lr * grads[key]     W1, b1, W2, b2 (101,770개)
 
 ## 3. 검증 결과
 
+실행 환경: Windows, Python 3.14.6 (venv), pytest 9.2.0. 명령은 프로젝트 루트에서 `python -m pytest tests/ -v`, `python tools/selfcheck.py --all`.
+
 | 검증 | 실행 조건 | 결과 | 무엇을 확인했는가 |
 | --- | --- | --- | --- |
 | 작은 배열 단위 테스트 | 각 함수 | Affine 8/8, ReLU 5/5, SoftmaxWithLoss 11/11, SGD 4/4 통과 | 값과 shape |
 | 초기 loss | 학습 전 모델, MNIST 128장 | 2.4359 (`ln(10)` = 2.3026, 정상 범위 2.0~2.8 안) | 출력층 forward |
 | gradient check | hidden 16, 8장, 파라미터별 6곳, 허용 1e-6 | 통과. 최대 상대 오차 0.00e+00 | backward 수학적 일치 |
-| 학습 Smoke | 인공 데이터 1,000장, Adam lr 0.001, 5 epoch | loss 1.650 -> 0.007, 파라미터 4개 모두 변함 | 네 단계 연결과 parameter 변화 |
-| 전체 테스트 | `pytest tests/ -v` | 36/36 통과 (gradient check 2, Smoke 6 포함) | 전체 불변조건 |
+| 학습 Smoke (Adam) | 인공 데이터 1,000장, Adam lr 0.001, 5 epoch | loss 1.650 → 0.007 | 네 단계 연결 |
+| 학습 Smoke (SGD) | 인공 데이터 1,000장, **SGD lr 0.1**, 5 epoch (baseline과 같은 optimizer) | loss 1.638 → 0.076, 파라미터 4개 모두 변함 | `SGD.update`의 제자리 갱신 |
+| 전체 테스트 | `python -m pytest tests/ -v` | **36/36 통과** (gradient check 2, Smoke 6 포함) | 전체 불변조건 |
+| shape trace | `selfcheck.py --all` (그림 2장, hidden 16인 작은 모델) | (2, 784) → (2, 16) → (2, 16) → (2, 10) | 층 연결 순서와 shape |
 
-gradient check 오차 0.00e+00은 차이가 정확히 0이라는 뜻이 아니다. 두 gradient 차이가 `atol` 1e-8 이하면 상대 오차를 0으로 기록하는 제공 코드 규칙 때문에, 검사한 모든 위치의 차이가 1e-8 이하였다는 의미다.
-
-인공 데이터 정확도 검사는 학습 연결을 확인하는 테스트일 뿐 MNIST 성능 목표가 아닙니다.
+- **gradient check 오차 0.00e+00:** 차이가 정확히 0이라는 뜻이 아니다. 두 gradient 차이가 `atol` 1e-8 이하면 상대 오차를 0으로 기록하는 제공 코드 규칙 때문에, 검사한 모든 위치의 차이가 1e-8 이하였다는 의미다.
+- **SGD Smoke가 중요한 이유:** 2.5절에서 본 것처럼 `params[key] = ...`로 새 배열을 대입하면 에러 없이 loss만 안 내려간다. 이 테스트는 baseline과 같은 SGD로 loss 감소와 파라미터 변화를 함께 확인하므로 그 실수를 잡는다.
+- **구현이 맞는지는 정확도가 아니라 이 표로 판단했다.** 정확도는 모델 크기와 학습 설정에 따라 달라지므로 구현 정답의 기준이 될 수 없다. 인공 데이터 정확도 검사도 학습 연결을 확인하는 테스트일 뿐 MNIST 성능 목표가 아니다.
 
 ## 4. MNIST 실행 관찰
 
