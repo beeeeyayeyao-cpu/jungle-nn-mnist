@@ -105,7 +105,7 @@ params[key] -= lr * grads[key]     W1, b1, W2, b2 (101,770개)
 
 ### 2.5 고장 실험실: 한 줄을 틀리면
 
-같은 2층 구조를 나선형 점 300개(3종류)에 학습시키며 2.1~2.4의 코드를 한 줄씩 일부러 틀렸다. 설정은 확인용(은닉 32, B 32, lr 0.5, 150 epoch)이다. 재현: `python docs/failure_lab.py docs/failure-lab.png`
+같은 2층 구조를 `docs/failure_lab.py`에 따로 구현해 나선형 점 300개(3종류)에 학습시키며, 2.1~2.4의 핵심 줄을 하나씩 일부러 틀렸다. 팀 `src/` 코드를 직접 틀려 테스트로 확인한 결과는 5.1절에 있다. 설정은 확인용(은닉 32, B 32, lr 0.5, 150 epoch)이다. 재현: `python docs/failure_lab.py docs/failure-lab.png`
 
 ![고장별 loss 곡선과 결정 경계](docs/failure-lab.png)
 
@@ -194,7 +194,7 @@ params[key] -= lr * grads[key]     W1, b1, W2, b2 (101,770개)
 | AI (Claude) | ReLU forward·backward 코드를 AI가 제시 | mask 개념을 먼저 학습한 뒤 코드를 받아 입력 | `test_relu.py` 5/5, 2×2 배열로 mask 동작 확인 |
 | 강의 자료 + AI (Claude) | 신경망 기초·역전파 강의 PDF와 `mnist-lab` 구현 가이드를 먼저 공유해, NumPy만 쓰는 제약과 주의사항(`np.clip`, 제자리 갱신)을 기준으로 질문 | 자료를 먼저 읽고 과제 제약을 정리 | 답변을 과제 원문과 제공 코드 docstring과 대조 |
 | AI (Claude) | 질의응답과 개인 메모를 학습 노트(Obsidian)로 주제별 정리 | 개인 메모를 먼저 작성 | 학습 정리용이라 코드 검증 대상은 아님 |
-| AI (Claude) | README·REPORT 0~5절 문서 초안, 흐름 지도, 고장 실험실 스크립트(`docs/failure_lab.py`), MNIST 분석 스크립트(`docs/mnist_analysis.py`), 4분 발표 대본 | 과제 10.1절 항목을 기준으로 보고서 구성과 발표 순서를 먼저 정함 | 문서의 식을 `src/` 코드와 대조, 손 계산·연산량을 NumPy로 재계산, 고장 실험실 재실행, 5.2절의 테스트 실패 직접 확인, `pytest` 36/36 |
+| AI (Claude) | README·REPORT 0~5절 문서 초안, 흐름 지도, 고장 실험실 스크립트(`docs/failure_lab.py`), MNIST 분석 스크립트(`docs/mnist_analysis.py`), 4분 발표 대본 | 과제 10.1절 항목을 기준으로 보고서 구성과 발표 순서를 먼저 정함 | 문서의 식을 `src/` 코드와 대조, 손 계산·연산량을 NumPy로 재계산, 고장 실험실 재실행, 5.1절의 테스트 실패 직접 확인, `pytest` 36/36 |
 
 **AI가 작성한 것** ReLU forward·backward 코드(위 표), `docs/failure_lab.py`, `docs/mnist_analysis.py`, README·REPORT 문서 초안.
 
@@ -202,4 +202,4 @@ params[key] -= lr * grads[key]     W1, b1, W2, b2 (101,770개)
 
 - 이제 코드와 shape으로 설명할 수 있는 개념: (128, 784) 입력이 Affine·ReLU·Affine을 거쳐 (128, 10) logits와 loss 하나가 되고, backward가 forward 때 저장한 값(`self.x`, `mask`, `y_prob`)으로 파라미터와 같은 shape의 gradient를 만든다는 흐름을 설명할 수 있다. 특히 `x @ W`와 `x * W`의 차이, `(p − onehot) / B`의 의미, SGD를 제자리(`-=`)에서 갱신해야 하는 이유를 이해했다.
 - 아직 설명하기 어려운 개념: softmax와 cross entropy를 따로 미분할 때의 Jacobian 유도와 He 초기화의 분산 계산은 아직 손으로 끝까지 따라가지 못했다. 모델이 5를 6처럼 특정 숫자를 왜 헷갈리는지도 실제로 분석해 보지는 않았다.
-- 다시 구현한다면 먼저 확인할 것: 식을 의심하기 전에 이름과 괄호(`self.w`, `self.dw`, `dout.copy`)와 각 줄의 shape부터 확인하고, backward를 쓴 직후 gradient check를 돌리겠다. 정확도가 아니라 테스트로 구현을 판단한다.
+- 다시 구현한다면 먼저 확인할 것: 식을 의심하기 전에 변수 이름·괄호 같은 기본 문법과 각 줄의 shape부터 확인하고, backward를 쓴 직후 gradient check를 돌리겠다. 정확도가 아니라 테스트로 구현을 판단한다.
