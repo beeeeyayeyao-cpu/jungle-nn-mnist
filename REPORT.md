@@ -144,14 +144,12 @@ params[key] -= lr * grads[key]     W1, b1, W2, b2 (101,770개)
 | --- | --- |
 | hidden size | 128 |
 | optimizer / learning rate | SGD / 0.1 |
-| epochs / batch size | 10 / 128 |
+| epochs / batch size | 10 / 128 (epoch당 469번 update) |
 | 파라미터 수 | 101,770 (W1 100,352 + b1 128 + W2 1,280 + b2 10) |
 | 첫 epoch loss | 0.4561 |
 | 마지막 epoch loss | 0.0903 (10 epoch 동안 매번 감소) |
 | 관찰한 정확도 | 테스트 97.05% (학습 전 9.87%), 학습 데이터 97.72% |
 | 실행 시간 | 211.2초, epoch당 약 21초 (로컬 CPU) |
-
-정확도는 실행 상태를 관찰하기 위한 값이며 제출 통과 기준이 아닙니다. 학습 전후 예측이 어떻게 달라졌는지 한두 문장으로 적으세요.
 
 ```text
 정답    : 7 2 1 0 4 1 4 9 5 9
@@ -159,23 +157,64 @@ params[key] -= lr * grads[key]     W1, b1, W2, b2 (101,770개)
 학습 후 : 7 2 1 0 4 1 4 9 6 9
 ```
 
-학습 전에는 무작위 초기 가중치 때문에 대부분 2로 예측했고, 정확도 9.87%는 10개 중 하나를 찍는 수준이다. 학습 후에는 테스트 앞 10장 중 9장을 맞혔고, 5를 6으로 틀렸다. loss는 1→2 epoch에서 가장 크게 줄고 뒤로 갈수록 덜 준다. 맞히는 그림이 늘수록 `p − onehot`이 작아져 gradient도 작아지기 때문이다. 학습 데이터와 테스트 정확도 차이가 0.7%p라 과적합은 거의 없다.
+**학습 전후 비교** 학습 전에는 무작위 초기 가중치 때문에 대부분 2로 예측했고, 정확도 9.87%는 10개 중 하나를 찍는 수준이다. 학습 후에는 테스트 앞 10장 중 9장을 맞혔고, 5를 6으로 틀렸다.
+
+**loss 변화** loss는 1→2 epoch에서 가장 크게 줄고 뒤로 갈수록 덜 준다. 맞히는 그림이 늘수록 `p − onehot`이 작아져 gradient도 작아지기 때문이다.
+
+**정확도 해석**
+
+- 97.05%는 테스트 10,000장 중 약 295장을 틀렸다는 뜻이다. 784 → 128 → 10 구조의 2층 신경망을 SGD로 10 epoch 학습했을 때 나오는 일반적인 수준이다.
+- 오답이 남은 것은 구현 버그가 아니라 모델의 한계다. 구현이 맞는지는 정확도가 아니라 3절(테스트 36/36, gradient check, SGD Smoke)로 확인했다. 실제로 구현이 틀리면 2.5절처럼 loss가 내려가지 않거나 정확도가 찍기 수준(약 10%)에 머문다.
+- 이 모델은 픽셀 784개를 한 줄로 펴서 보므로, 획의 위치가 조금 달라도 다른 입력이 된다. 5와 6처럼 일부 획만 다른 숫자는 이 구조에서 헷갈릴 수 있다.
+- 학습 데이터(97.72%)와 테스트(97.05%) 차이가 0.7%p라 과적합은 거의 없다.
+- 정확도를 더 올리려면 은닉 크기나 epoch를 늘리거나, 그림의 2차원 구조를 쓰는 CNN으로 바꿀 수 있다. 이번 과제는 고정 baseline 1회 실행이 목표라 하지 않았다.
 
 ## 5. 오류와 해결 과정
 
+### 5.1 구현 중 실제로 겪은 오류
+
 | 증상 | 처음 세운 가설 | 확인한 최소 입력 | 실제 원인 | 수정 후 검증 |
 | --- | --- | --- | --- | --- |
+| Affine forward에서 broadcasting `ValueError` (shape (B, 784)와 (784, 128)) | 곱셈 방식 문제 | `test_affine.py -k Forward` | `x * self.W`는 원소별 곱이라 shape이 맞아야 함. 필요한 것은 행렬곱 `x @ self.W` | Forward 통과 |
 | Affine forward 테스트 4개 실패, `AttributeError: 'Affine' object has no attribute 'w'` | 식이 틀림 | `test_affine.py -k Forward` | `self.W`를 `self.w`로 씀. Python은 대소문자를 구분한다 | 4/4 통과 |
 | Affine backward의 dW 검사 실패. 에러 없이 dW가 전부 0 | dW 식이 틀림 | `test_affine.py -k Backward`, `[0,0]: 0.0 (ACTUAL), 7.0 (DESIRED)` | `self.dw`(소문자)에 대입함. Python은 새 필드를 조용히 만들고, 진짜 `self.dW`는 초기값 0으로 남음 | 8/8 통과 |
+| ReLU forward `ValueError: The truth value of an array ... is ambiguous` | mask 대입 방식 문제 | `test_relu.py -k Forward` | `if (x <= 0): self.mask = x`처럼 배열을 `if`에 넣음. 배열 비교 결과는 bool 배열이라 참/거짓 하나로 정할 수 없다. mask에는 값이 아니라 위치(`x <= 0`)를 저장해야 함 | `self.mask = (x <= 0)`, `out = x.copy(); out[self.mask] = 0`으로 수정, Forward 통과 |
 | ReLU backward `TypeError: 'builtin_function_or_method' object does not support item assignment` | mask 인덱싱 문제 | `test_relu.py` | `dout.copy`에 괄호가 빠져 복사본이 아니라 copy 함수 자체가 대입됨 | 5/5 통과 |
 
+**공통점** 다섯 건 중 세 건은 식이 아니라 이름(`self.w`, `self.dw`)과 괄호(`dout.copy`) 문제였고, 그중 `self.dw`는 에러 없이 값만 틀렸다. 식을 의심하기 전에 이름과 괄호부터 확인하는 습관이 필요했다.
+
+### 5.2 의도적으로 재현한 오류 (2.5절 고장 실험실)
+
+에러 없이 학습만 망가지는 실수가 테스트에 잡히는지 확인하려고, 완성된 코드에서 한 줄씩 일부러 틀린 뒤 전체 테스트를 돌리고 되돌렸다.
+
+| 재현한 실수 | 증상 | 원인 | 잡아낸 테스트 |
+| --- | --- | --- | --- |
+| `SoftmaxWithLoss.backward`에서 `/ batch_size` 삭제 | 실행 에러 없음. 2.5절에서 loss가 2.5~6 사이에서 튐 | gradient가 B배 → 실효 lr이 B배 | 4개 실패: `test_backward_value`, `test_backward_divides_by_batch_size`, gradient check 2개 |
+| `SGD.update`를 `params[key] = params[key] − lr * grads[key]`로 변경 | 실행 에러 없음. loss가 처음 값에서 평평 | dict만 새 배열을 가리키고 레이어는 옛 W를 씀 | 2개 실패: `test_update_is_in_place`, `test_loss_decreases_with_sgd` |
+
+### 5.3 버그로 의심했지만 아니었던 것
+
+| 의심한 것 | 확인한 방법 | 결론 |
+| --- | --- | --- |
+| MNIST 테스트 앞 10장 중 1장(5를 6으로)을 틀려서, 구현이 덜 된 것이 아닌지 | 전체 테스트 36/36, gradient check, SGD Smoke 재실행. 학습 전 9.87% → 학습 후 97.05% | 구현 문제가 아니라 모델 한계. 정확도는 구현 정답의 기준이 아니다(4절) |
+
 ## 6. 참고와 AI 사용 기록
+
+**활용 원칙** 코드를 통째로 받기보다, 강의 자료로 맥락을 먼저 맞춘 뒤 **직접 작성한 코드의 오류 원인 분석 → 꼬리 질문으로 개념 교정 → 학습 노트 정리 → 발표·보고서 구성** 순서로 튜터처럼 활용했다. ReLU 코드처럼 AI가 제시한 코드를 받은 경우도 아래에 그대로 적었다.
 
 | 출처 | 질문·참고 내용 | 내가 먼저 시도한 것 | 직접 검증한 방법 |
 | --- | --- | --- | --- |
 | AI (Claude) | 신경망 전체 구조, forward·backward 개념, Affine backward 식의 유도(숫자 예시, for문과 행렬곱 비교) | Affine forward·backward는 설명을 듣고 직접 작성 | 단위 테스트, for문 버전과 `x.T @ dout` 결과 비교 |
 | AI (Claude) | ReLU forward·backward 코드를 AI가 제시 | mask 개념을 먼저 학습한 뒤 코드를 받아 입력 | `test_relu.py` 5/5, 2×2 배열로 mask 동작 확인 |
-| [TODO] | | | |
+| 강의 자료 + AI | 신경망 기초·역전파 강의 PDF와 `mnist-lab` 구현 가이드를 먼저 공유해, NumPy만 쓰는 제약과 주의사항(`np.clip`, 제자리 갱신)을 기준으로 질문 | 자료를 먼저 읽고 과제 제약을 정리 | 답변을 과제 원문과 제공 코드 docstring과 대조 |
+| AI | Affine forward의 `x * self.W` broadcasting 에러 원인, forward에서 `self.x`를 저장하는 이유 | `x * self.W`로 직접 작성 | `@`로 고친 뒤 `test_affine.py -k Forward` 통과 (5.1절) |
+| AI | ReLU forward의 `if (x <= 0)` `ValueError` 원인, bool mask와 `x.copy()`가 필요한 이유 | `if`문으로 직접 작성 | mask 방식으로 고친 뒤 `test_relu.py -k Forward` 통과 (5.1절) |
+| AI | SoftmaxWithLoss forward의 max-shift, `axis=1, keepdims=True`, `np.arange` 정답 인덱싱, `np.clip` 하한을 단계별로 설명 요청 | 설명을 들은 뒤 코드를 직접 완성, `raise NotImplementedError` 제거 | `test_softmax_with_loss.py` forward 6/6, 같은 logits → `ln(10)` 확인 |
+| AI | 꼬리 질문: 초기 loss가 `ln(10)`인 이유, 은닉 특징 (B, 128) · logits (B, 10) · 확률 (B, 10) · loss(scalar)의 차이 | selfcheck 문항에 먼저 스스로 답함 | `−ln(1/10)` 직접 계산, `selfcheck.py --trace`의 shape 출력과 대조 |
+| AI | 질의응답과 개인 메모를 학습 노트(Obsidian)로 주제별 정리 | 개인 메모를 먼저 작성 | 학습 정리용이라 코드 검증 대상은 아님 |
+| AI (Claude) | README·REPORT 0~5절 문서 초안, 흐름 지도, 고장 실험실 스크립트(`docs/failure_lab.py`), MNIST 분석 스크립트(`docs/mnist_analysis.py`), 4분 발표 대본 | 과제 10.1절 항목을 기준으로 보고서 구성과 발표 순서를 먼저 정함 | 문서의 식을 `src/` 코드와 대조, 손 계산·연산량을 NumPy로 재계산, 고장 실험실 재실행, 5.2절의 테스트 실패 직접 확인, `pytest` 36/36 |
+
+**AI가 작성한 것** ReLU forward·backward 코드(위 표), `docs/failure_lab.py`, `docs/mnist_analysis.py`, README·REPORT 문서 초안.
 
 ## 7. 회고
 
