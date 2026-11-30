@@ -122,8 +122,6 @@ params[key] -= lr * grads[key]     W1, b1, W2, b2 (101,770개)
 
 ## 3. 검증 결과
 
-실행 환경: Windows, Python 3.14.6 (venv), pytest 9.2.0. 명령은 프로젝트 루트에서 `python -m pytest tests/ -v`, `python tools/selfcheck.py --all`.
-
 | 검증 | 실행 조건 | 결과 | 무엇을 확인했는가 |
 | --- | --- | --- | --- |
 | 작은 배열 단위 테스트 | 각 함수 | Affine 8/8, ReLU 5/5, SoftmaxWithLoss 11/11, SGD 4/4 통과 | 값과 shape |
@@ -196,7 +194,7 @@ params[key] -= lr * grads[key]     W1, b1, W2, b2 (101,770개)
 
 | 의심한 것 | 확인한 방법 | 결론 |
 | --- | --- | --- |
-| MNIST 테스트 앞 10장 중 1장(5를 6으로)을 틀려서, 구현이 덜 된 것이 아닌지 | 전체 테스트 36/36, gradient check, SGD Smoke 재실행. 학습 전 9.87% → 학습 후 97.05% | 구현 문제가 아니라 모델 한계. 정확도는 구현 정답의 기준이 아니다(4절) |
+| MNIST 테스트 앞 10장 중 1장(5를 6으로)을 틀려서, 구현이 덜 된 것이 아닌지 | 전체 테스트 36/36, gradient check, SGD Smoke 재실행. 학습 전 9.87% → 학습 후 97.05% | 구현 문제가 아니라 모델 한계. 정확도는 구현 정답의 기준이 아니다 |
 
 ## 6. 참고와 AI 사용 기록
 
