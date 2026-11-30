@@ -1,9 +1,5 @@
 # REPORT - NumPy 신경망으로 손글씨 숫자 인식
 
-코드를 길게 복사하지 말고, 구현할 때 판단한 내용과 검증 근거를 작성하세요.
-
-<!-- [초안 상태] 2026-11-30 기준. 구현·테스트·MNIST baseline 1회 실행 완료. 남은 [TODO]: 0절 팀 정보, 6절 AI 사용 기록 일부, 7절 회고 -->
-
 > **한 줄 요약** 학습 한 걸음은 **점수 만들기 → 책임 나누기 → 제자리에서 고치기** 세 동작이고, 그중 한 줄만 틀려도 에러 없이 학습이 멈춘다(2.5절).
 
 ## 0. 팀 정보
@@ -126,7 +122,7 @@ params[key] -= lr * grads[key]     W1, b1, W2, b2 (101,770개)
 | --- | --- | --- | --- |
 | 작은 배열 단위 테스트 | 각 함수 | Affine 8/8, ReLU 5/5, SoftmaxWithLoss 11/11, SGD 4/4 통과 | 값과 shape |
 | 초기 loss | 학습 전 모델, MNIST 128장 | 2.4359 (`ln(10)` = 2.3026, 정상 범위 2.0~2.8 안) | 출력층 forward |
-| gradient check | hidden 16, 8장, 파라미터별 6곳, 허용 1e-6 | 통과. 최대 상대 오차 0.00e+00 | backward 수학적 일치 |
+| gradient check | 테스트 2개: ① hidden 16, 정규분포 입력 8장, 파라미터별 6곳 ② hidden 32, 0~1 입력 16장, 파라미터별 4곳. 허용 1e-6 | 2개 모두 통과. 최대 상대 오차 둘 다 0.00e+00 | backward 수학적 일치 |
 | 학습 Smoke (Adam) | 인공 데이터 1,000장, Adam lr 0.001, 5 epoch | loss 1.650 → 0.007 | 네 단계 연결 |
 | 학습 Smoke (SGD) | 인공 데이터 1,000장, **SGD lr 0.1**, 5 epoch (baseline과 같은 optimizer) | loss 1.638 → 0.076, 파라미터 4개 모두 변함 | `SGD.update`의 제자리 갱신 |
 | 전체 테스트 | `python -m pytest tests/ -v` | **36/36 통과** (gradient check 2, Smoke 6 포함) | 전체 불변조건 |
