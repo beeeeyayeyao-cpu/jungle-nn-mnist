@@ -206,12 +206,8 @@ params[key] -= lr * grads[key]     W1, b1, W2, b2 (101,770개)
 | --- | --- | --- | --- |
 | AI (Claude) | 신경망 전체 구조, forward·backward 개념, Affine backward 식의 유도(숫자 예시, for문과 행렬곱 비교) | Affine forward·backward는 설명을 듣고 직접 작성 | 단위 테스트, for문 버전과 `x.T @ dout` 결과 비교 |
 | AI (Claude) | ReLU forward·backward 코드를 AI가 제시 | mask 개념을 먼저 학습한 뒤 코드를 받아 입력 | `test_relu.py` 5/5, 2×2 배열로 mask 동작 확인 |
-| 강의 자료 + AI | 신경망 기초·역전파 강의 PDF와 `mnist-lab` 구현 가이드를 먼저 공유해, NumPy만 쓰는 제약과 주의사항(`np.clip`, 제자리 갱신)을 기준으로 질문 | 자료를 먼저 읽고 과제 제약을 정리 | 답변을 과제 원문과 제공 코드 docstring과 대조 |
-| AI | Affine forward의 `x * self.W` broadcasting 에러 원인, forward에서 `self.x`를 저장하는 이유 | `x * self.W`로 직접 작성 | `@`로 고친 뒤 `test_affine.py -k Forward` 통과 (5.1절) |
-| AI | ReLU forward의 `if (x <= 0)` `ValueError` 원인, bool mask와 `x.copy()`가 필요한 이유 | `if`문으로 직접 작성 | mask 방식으로 고친 뒤 `test_relu.py -k Forward` 통과 (5.1절) |
-| AI | SoftmaxWithLoss forward의 max-shift, `axis=1, keepdims=True`, `np.arange` 정답 인덱싱, `np.clip` 하한을 단계별로 설명 요청 | 설명을 들은 뒤 코드를 직접 완성, `raise NotImplementedError` 제거 | `test_softmax_with_loss.py` forward 6/6, 같은 logits → `ln(10)` 확인 |
-| AI | 꼬리 질문: 초기 loss가 `ln(10)`인 이유, 은닉 특징 (B, 128) · logits (B, 10) · 확률 (B, 10) · loss(scalar)의 차이 | selfcheck 문항에 먼저 스스로 답함 | `−ln(1/10)` 직접 계산, `selfcheck.py --trace`의 shape 출력과 대조 |
-| AI | 질의응답과 개인 메모를 학습 노트(Obsidian)로 주제별 정리 | 개인 메모를 먼저 작성 | 학습 정리용이라 코드 검증 대상은 아님 |
+| 강의 자료 + AI (Gemini) | 신경망 기초·역전파 강의 PDF와 `mnist-lab` 구현 가이드를 먼저 공유해, NumPy만 쓰는 제약과 주의사항(`np.clip`, 제자리 갱신)을 기준으로 질문 | 자료를 먼저 읽고 과제 제약을 정리 | 답변을 과제 원문과 제공 코드 docstring과 대조 |
+| AI (Claude) | 질의응답과 개인 메모를 학습 노트(Obsidian)로 주제별 정리 | 개인 메모를 먼저 작성 | 학습 정리용이라 코드 검증 대상은 아님 |
 | AI (Claude) | README·REPORT 0~5절 문서 초안, 흐름 지도, 고장 실험실 스크립트(`docs/failure_lab.py`), MNIST 분석 스크립트(`docs/mnist_analysis.py`), 4분 발표 대본 | 과제 10.1절 항목을 기준으로 보고서 구성과 발표 순서를 먼저 정함 | 문서의 식을 `src/` 코드와 대조, 손 계산·연산량을 NumPy로 재계산, 고장 실험실 재실행, 5.2절의 테스트 실패 직접 확인, `pytest` 36/36 |
 
 **AI가 작성한 것** ReLU forward·backward 코드(위 표), `docs/failure_lab.py`, `docs/mnist_analysis.py`, README·REPORT 문서 초안.
