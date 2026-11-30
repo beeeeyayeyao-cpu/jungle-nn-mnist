@@ -69,8 +69,6 @@ params[key] -= lr * grads[key]     W1, b1, W2, b2 (101,770개)
 - **Backward는 Forward 직후:** 각 층은 forward 때 저장한 값(Affine의 x, ReLU의 mask)으로 gradient를 계산한다. 사이에 다른 batch를 forward하면 저장값이 덮어써진다.
 - **Update는 Backward 다음:** backward 중간에 W가 바뀌면 `dx = dout @ W.T`가 forward 때와 다른 W로 계산된다.
 
-**손 계산으로 확인** 그림 2장, 픽셀 4개, 은닉 3개짜리 축소판으로 한 걸음을 직접 계산했다. backward 값과 수치 미분 값이 일치했고(`dW2[0,0]` −0.207565, `dW1[0,0]` −0.148280), update 후 같은 batch의 loss가 0.8465 → 0.8054로 내려갔다.
-
 ## 2. 핵심 구현
 
 ### 2.1 Affine
