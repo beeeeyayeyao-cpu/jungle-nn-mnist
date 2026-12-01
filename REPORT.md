@@ -190,8 +190,6 @@ params[key] -= lr * grads[key]     W1, b1, W2, b2 (101,770개)
 | AI (Claude) | 질의응답과 개인 메모를 학습 노트(Obsidian)로 주제별 정리 | 개인 메모를 먼저 작성 | 학습 정리용이라 코드 검증 대상은 아님 |
 | AI (Claude) | README·REPORT 0~5절 문서 초안, 흐름 지도, 고장 실험실 스크립트(`docs/failure_lab.py`), MNIST 분석 스크립트(`docs/mnist_analysis.py`), 4분 발표 대본 | 과제 10.1절 항목을 기준으로 보고서 구성과 발표 순서를 먼저 정함 | 문서의 식을 `src/` 코드와 대조, 손 계산·연산량을 NumPy로 재계산, 고장 실험실 재실행, 5.1절의 테스트 실패 직접 확인, `pytest` 36/36 |
 
-**AI가 작성한 것** ReLU forward·backward 코드(위 표), `docs/failure_lab.py`, `docs/mnist_analysis.py`, README·REPORT 문서 초안.
-
 ## 7. 회고
 
 ### 이제 설명할 수 있는 것
